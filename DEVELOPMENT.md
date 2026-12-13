@@ -435,15 +435,12 @@ Implementation references:
    - Update `documentation/FOLDER_ORGANIZATION_SUMMARY.txt` (recent improvements)
 
 Audio analyzer note:
-- `AudioAnalyzerThread` now tries multiple InputStream configs automatically
-   (2ch/1ch, 44.1k/48k). Check console logs from `AudioAnalyzerThread` for stream open/failure diagnostics.
-- On Windows it attempts `WASAPI loopback` on the default output device first to track
-   actual playback output; if unavailable, it falls back to default input capture.
-- It also scans WASAPI output-capable devices (not just one default) so behavior remains
-   portable across laptops/desktops with different audio hardware routing.
-- With `sounddevice` 0.5.x, do not pass `loopback=` to `WasapiSettings`; use plain `WasapiSettings()`.
-- Windows meter capture now prefers `soundcard` loopback (default speaker), then falls back
-   to `sounddevice` capture paths for broader machine compatibility.
+- On Windows, `soundcard` speaker loopback is preferred for playback monitoring.
+- `sounddevice.InputStream` fallback configs must use actual input-capable devices;
+   output-only WASAPI devices are not loopback inputs.
+- Treat default input indices of `None` or `-1` as unavailable, enumerate other input
+   devices, and disable only the meter if no capture device exists. Playback remains usable.
+- Keep these startup cases covered by `tests/test_audio_analyzer.py`.
 - Manual volume slider changes are honored briefly before auto-reduce can run again,
    which prevents the reducer from immediately undoing the user's adjustment.
 - Keep `status_label` updated during file load lifecycle (loading/playing/failed)

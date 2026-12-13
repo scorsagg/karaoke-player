@@ -1,4 +1,28 @@
 # Implementation Log - Karaoke Studio Pro v3
+# Change: Avoid Invalid Audio Capture Devices on Startup (2026-12-12) - COMPLETE
+
+**Status:** Implemented
+
+**Problem:** Windows startup tried opening output-only WASAPI devices as input streams,
+then retried a missing default input device (`-1`), producing repeated PortAudio errors.
+
+**Changes:**
+- Keep Windows speaker loopback on the `soundcard` backend.
+- Build `sounddevice` fallback configs only from devices reporting input channels,
+  preferring a valid configured default and then other available inputs.
+- Skip stream attempts and report one analyzer error if no input device is available;
+  playback continues normally.
+- Added focused device-discovery and no-input startup tests.
+- Synchronized the five project documentation files.
+
+**Files Modified:** `source_code/workers/audio_analyzer.py`, `tests/test_audio_analyzer.py`,
+`documentation/FILE_DEPENDENCIES.md`, `documentation/ARCHITECTURE.md`,
+`documentation/FOLDER_ORGANIZATION_SUMMARY.txt`, `DEVELOPMENT.md`,
+`documentation/IMPLEMENTATION_LOG.md`
+
+**Validation:** `python -m pytest tests\\test_audio_analyzer.py -q` passed (55 tests);
+`python -m py_compile source_code\\workers\\audio_analyzer.py` passed.
+
 # Follow-up: Keep All Runtime Data in Current Working Directory (2026-10-28) - COMPLETE
 
 **Status:** Implemented and rebuilt.

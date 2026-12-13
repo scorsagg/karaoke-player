@@ -62,7 +62,7 @@
 │  │
 │  └─ workers/
 │     ├─ __init__.py
-│     ├─ audio_analyzer.py       (audio capture thread)
+│     ├─ audio_analyzer.py       (playback loopback and valid-input capture thread)
 │     ├─ audio_separator_thread.py (Demucs / separator orchestration)
 │     ├─ process_thread.py       (FFmpeg/yt-dlp subprocess monitoring)
 │     └─ __pycache__/           (generated cache; not source)

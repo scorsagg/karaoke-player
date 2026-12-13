@@ -716,17 +716,21 @@ audio_analyzer.level_updated.connect(audio_meter.set_level)
 
 #### AudioAnalyzerThread (workers/audio_analyzer.py)
 
-**Purpose:** Background thread for real-time audio level monitoring
+**Purpose:** Background thread for real-time playback-level and pitch monitoring
 
 **Responsibilities:**
-- Capture audio from system input
+- Capture playback through the Windows `soundcard` loopback backend when available
+- Fall back to `sounddevice` devices that report one or more input channels
 - Calculate RMS (root mean square) levels
 - Convert to decibel (dB) scale
 - Emit level updates to UI at 10Hz frequency
 - Manage thread lifecycle safely
 
 **Key Features:**
-- Uses sounddevice for audio capture
+- Does not pass output-only devices or invalid default indices to `sounddevice.InputStream`
+- Disables monitoring with a single analyzer error when no capture device is available;
+  playback continues
+- Uses `sounddevice` only for valid input-device fallback capture
 - Runs in separate QThread (non-blocking)
 - Emits `level_updated(level)` signal
 - Proper cleanup with timeout and forced termination
@@ -832,13 +836,11 @@ Audio pitch remains constant (VLC handles this)
 - Independent QThread instance
 - Captures audio continuously
 - Emits level_updated signals
-- On Windows, prefers WASAPI loopback capture from default output device
-- Tries compatible InputStream configs (2ch/1ch, 44.1k/48k) before failing
-- Scans WASAPI output-capable devices and host defaults to avoid machine-specific routing issues
+- On Windows, prefers `soundcard` speaker loopback for playback capture
+- Uses `sounddevice.InputStream` only with enumerated devices that support input channels
+- Skips missing/invalid default input indices and falls back to other valid input devices
+- Emits one analyzer error and keeps the app usable if no capture device exists
 - Gracefully stops on closeEvent()
-- Uses `WasapiSettings()` without `loopback` kwarg for `sounddevice` 0.5.x compatibility
-- Uses `soundcard` loopback microphone as primary Windows playback source when available,
-  with `sounddevice` as fallback
 
 **Process Thread:**
 - Independent QThread for subprocess execution

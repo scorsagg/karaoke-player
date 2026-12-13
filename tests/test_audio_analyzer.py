@@ -294,45 +294,86 @@ class TestStreamConfigBuilding:
 
         assert len(configs) == 2
 
-    def test_wasapi_candidates_empty_off_windows(self, monkeypatch):
-        monkeypatch.setattr(aa.sys, "platform", "linux")
+    def test_input_candidates_empty_when_no_devices(self, sd_stub):
+        sd_stub.default = type("D", (), {"device": [-1, -1]})()
+        sd_stub.query_devices = lambda: []
+        assert AudioAnalyzerThread()._get_input_device_candidates() == []
 
-        assert AudioAnalyzerThread()._get_wasapi_output_candidates() == []
-
-    def test_build_stream_configs_uses_default_input_channel_count(self, monkeypatch, sd_stub):
-        monkeypatch.setattr(aa.sys, "platform", "linux")
+    def test_build_stream_configs_uses_default_input_channel_count(self, sd_stub):
         sd_stub.default = type("D", (), {"device": [3, 4]})()
-        sd_stub.query_devices = lambda *args, **kwargs: {"max_input_channels": 2}
+
+        def query_devices(device=None):
+            if device == 3:
+                return {"name": "Default mic", "max_input_channels": 2, "default_samplerate": 48000}
+            return []
+
+        sd_stub.query_devices = query_devices
 
         configs = AudioAnalyzerThread()._build_stream_configs()
 
         assert len(configs) == 4
         assert {cfg["channels"] for cfg in configs} == {1, 2}
         assert {cfg["samplerate"] for cfg in configs} == {44100, 48000}
-        assert all(cfg["label"] == "Default input" for cfg in configs)
+        assert all(cfg["device"] == 3 for cfg in configs)
+        assert all(cfg["label"].startswith("Default input") for cfg in configs)
 
-    def test_build_stream_configs_limits_to_mono_for_single_channel_device(self, monkeypatch, sd_stub):
-        monkeypatch.setattr(aa.sys, "platform", "linux")
+    def test_build_stream_configs_limits_to_mono_for_single_channel_device(self, sd_stub):
         sd_stub.default = type("D", (), {"device": [0, 1]})()
-        sd_stub.query_devices = lambda *args, **kwargs: {"max_input_channels": 1}
+
+        def query_devices(device=None):
+            if device == 0:
+                return {"name": "Mono mic", "max_input_channels": 1, "default_samplerate": 44100}
+            return []
+
+        sd_stub.query_devices = query_devices
 
         configs = AudioAnalyzerThread()._build_stream_configs()
 
         assert {cfg["channels"] for cfg in configs} == {1}
+        assert all(cfg["device"] == 0 for cfg in configs)
 
-    def test_build_stream_configs_falls_back_when_device_query_fails(self, monkeypatch, sd_stub):
-        monkeypatch.setattr(aa.sys, "platform", "linux")
+    def test_build_stream_configs_discovers_inputs_without_a_valid_default(self, sd_stub):
+        sd_stub.default = type("D", (), {"device": [-1, -1]})()
+        queried_devices = []
 
-        def _boom(*args, **kwargs):
-            raise RuntimeError("no device")
+        def query_devices(device=None):
+            if device is not None:
+                queried_devices.append(device)
+                raise RuntimeError("invalid default device")
+            return [
+                {"name": "Speakers", "max_input_channels": 0, "max_output_channels": 2},
+                {"name": "USB mic", "max_input_channels": 1, "max_output_channels": 0, "default_samplerate": 48000},
+            ]
 
-        sd_stub.default = type("D", (), {"device": [0, 1]})()
-        sd_stub.query_devices = _boom
+        sd_stub.query_devices = query_devices
 
         configs = AudioAnalyzerThread()._build_stream_configs()
 
+        assert {cfg["device"] for cfg in configs} == {1}
         assert {cfg["channels"] for cfg in configs} == {1}
-        assert all(cfg["device"] is None for cfg in configs)
+        assert -1 not in queried_devices
+
+    def test_build_stream_configs_returns_empty_without_input_devices(self, sd_stub):
+        sd_stub.default = type("D", (), {"device": [-1, -1]})()
+        sd_stub.query_devices = lambda: [
+            {"name": "Speakers", "max_input_channels": 0, "max_output_channels": 2},
+        ]
+
+        assert AudioAnalyzerThread()._build_stream_configs() == []
+
+
+class TestAudioAnalyzerThreadStartup:
+    def test_no_input_devices_emits_one_error_without_opening_stream(self, monkeypatch, sd_stub, qapp):
+        thread = AudioAnalyzerThread()
+        emitted = []
+        thread.analyzer_error.connect(emitted.append)
+        monkeypatch.setattr(aa.sys, "platform", "linux")
+        thread._build_stream_configs = lambda: []
+
+        thread.run()
+
+        assert emitted == ["No audio input devices are available; audio monitoring is disabled."]
+        sd_stub.InputStream.assert_not_called()
 
 
 class TestSoundcardLoopback:

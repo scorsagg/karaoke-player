@@ -178,6 +178,8 @@ The seek slider must define its own visible groove and handle colors rather than
 ### 5. AUDIO FEATURES (SPL, dBFS, Auto-Reduce, AudioService)
 **Related files:**
 - `source_code/services/audio_service.py` → AudioService implementation
+- `source_code/workers/audio_analyzer.py` → Audio capture backend selection and stream configs
+- `tests/test_audio_analyzer.py` → Analyzer device-discovery and startup behavior
 - `source_code/widgets/audio_meter.py` → Measurement mode logic, SPL calculation, **HAS BOTH set_level() and update_level() methods (aliases)**
 - `source_code/main.py` → Audio level handler, settings integration
 - `source_code/dialogs/settings_dialog.py` → Audio settings fields
@@ -194,16 +196,14 @@ The seek slider must define its own visible groove and handle colors rather than
 - AudioLevelMeter widget MUST have BOTH methods:
   - `set_level(db_value)` - Called directly from main.py's on_audio_level_updated()
   - `update_level(db_value)` - Fallback path used by AudioService if no main handler is provided
-- Audio analyzer stream startup in `source_code/workers/audio_analyzer.py` now uses
-  channel/sample-rate fallbacks (2ch/1ch, 44.1k/48k) so meters work on mono/default devices too.
-- On Windows, analyzer now tries WASAPI loopback (default output device) first so
-  the meter reflects actual playback output, then falls back to default input capture.
-- WASAPI loopback selection is adaptive: it scans WASAPI host defaults and output-capable
-  devices, then tries candidates with device-aware sample-rate/channel fallbacks.
-- `sounddevice` 0.5.x compatibility: `WasapiSettings()` must be used without a `loopback` kwarg.
-- Windows capture backend order in `audio_analyzer.py`:
-  1. `soundcard` speaker loopback microphone (hardware-agnostic playback capture)
-  2. `sounddevice` adaptive WASAPI/default-input fallback configs
+- Windows playback capture uses `soundcard` speaker loopback; `sounddevice` fallback
+  configs are created only for enumerated devices with input channels.
+- Never pass output-only WASAPI devices to `sounddevice.InputStream`; it is an input
+  stream and does not become loopback capture by adding `WasapiSettings()`.
+- Ignore missing/invalid default input indices (`None`/`-1`) and enumerate other valid
+  inputs instead. If none are available, emit one analyzer error and continue app playback.
+- Keep these conditions covered by `tests/test_audio_analyzer.py` when changing capture
+  discovery or startup behavior.
 - Auto-reduce threshold is user-adjustable in dB SPL; `90` is the default, not a hard minimum.
 - Manual volume slider changes temporarily suspend auto-reduce for a short override window
   so the user can raise/lower volume without the reducer immediately fighting the change.

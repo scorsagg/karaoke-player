@@ -224,135 +224,71 @@ class AudioAnalyzerThread(QThread):
             seen.add(key)
             configs.append(cfg)
 
-    def _get_wasapi_output_candidates(self):
-        """Return prioritized WASAPI output device indices for loopback capture on Windows."""
-        if sys.platform != "win32":
-            return []
-
+    def _get_input_device_candidates(self):
+        """Return available input devices, preferring the configured default."""
         candidates = []
         seen = set()
 
         try:
-            hostapis = sd.query_hostapis()
-        except Exception as e:
-            print(f"[AudioAnalyzerThread] query_hostapis failed: {e}")
-            return []
+            default_input = sd.default.device[0]
+            default_index = int(default_input) if default_input is not None else -1
+        except (IndexError, TypeError, ValueError):
+            default_index = -1
 
-        wasapi_host_index = None
-        for i, hostapi in enumerate(hostapis):
-            if "WASAPI" in str(hostapi.get("name", "")).upper():
-                wasapi_host_index = i
-                break
+        if default_index >= 0:
+            try:
+                default_info = sd.query_devices(default_index)
+                if int(default_info.get("max_input_channels", 0)) > 0:
+                    candidates.append((default_index, default_info))
+                    seen.add(default_index)
+            except Exception as e:
+                print(f"[AudioAnalyzerThread] default input unavailable (device={default_index}): {e}")
 
-        if wasapi_host_index is None:
-            return []
-
-        # First preference: WASAPI host's default output device.
-        try:
-            default_wasapi_out = int(hostapis[wasapi_host_index].get("default_output_device", -1))
-            if default_wasapi_out >= 0 and default_wasapi_out not in seen:
-                seen.add(default_wasapi_out)
-                candidates.append(default_wasapi_out)
-        except Exception:
-            pass
-
-        # Second preference: current global default output if it belongs to WASAPI.
-        try:
-            global_default_out = sd.default.device[1]
-            if global_default_out is not None and global_default_out >= 0:
-                info = sd.query_devices(global_default_out)
-                if int(info.get("hostapi", -1)) == wasapi_host_index and global_default_out not in seen:
-                    seen.add(global_default_out)
-                    candidates.append(global_default_out)
-        except Exception:
-            pass
-
-        # Then try all WASAPI output-capable devices.
         try:
             all_devices = sd.query_devices()
-            for idx, dev in enumerate(all_devices):
-                if int(dev.get("hostapi", -1)) != wasapi_host_index:
+            if isinstance(all_devices, dict):
+                all_devices = [all_devices]
+            for idx, dev_info in enumerate(all_devices):
+                if idx in seen or int(dev_info.get("max_input_channels", 0)) <= 0:
                     continue
-                if int(dev.get("max_output_channels", 0)) <= 0:
-                    continue
-                if idx not in seen:
-                    seen.add(idx)
-                    candidates.append(idx)
+                candidates.append((idx, dev_info))
+                seen.add(idx)
         except Exception as e:
-            print(f"[AudioAnalyzerThread] device enumeration failed: {e}")
+            print(f"[AudioAnalyzerThread] input device enumeration failed: {e}")
 
         return candidates
 
     def _build_stream_configs(self):
-        """Create candidate stream configs with safe fallbacks for diverse devices."""
+        """Create capture configs only for devices that support audio input."""
         configs = []
         seen = set()
-        default_input = None
-
-        try:
-            default_input = sd.default.device[0]
-        except Exception:
-            default_input = None
-
-        max_input_channels = 1
-        if default_input is not None:
-            try:
-                info = sd.query_devices(default_input)
-                max_input_channels = max(1, int(info.get("max_input_channels", 1)))
-            except Exception:
-                max_input_channels = 1
 
         preferred_channel_orders = [2, 1]
         preferred_samplerates = [48000, 44100]
 
-        # Prefer capturing actual playback output on Windows via WASAPI loopback.
-        if sys.platform == "win32" and hasattr(sd, "WasapiSettings"):
-            # sounddevice 0.5.x does not accept a loopback kwarg in WasapiSettings.
-            wasapi_settings = sd.WasapiSettings()
-            for dev_idx in self._get_wasapi_output_candidates():
-                try:
-                    dev_info = sd.query_devices(dev_idx)
-                    out_channels = max(1, int(dev_info.get("max_output_channels", 1)))
-                    default_sr = int(float(dev_info.get("default_samplerate", 48000)))
-                    sample_rates = [default_sr] + [sr for sr in preferred_samplerates if sr != default_sr]
+        for dev_idx, dev_info in self._get_input_device_candidates():
+            max_input_channels = int(dev_info.get("max_input_channels", 0))
+            default_sr = int(float(dev_info.get("default_samplerate", 48000)))
+            sample_rates = [default_sr] + [sr for sr in preferred_samplerates if sr != default_sr]
+            label = f"Input device ({dev_info.get('name', dev_idx)})"
 
-                    for channels in preferred_channel_orders:
-                        if channels > out_channels:
-                            continue
-                        for samplerate in sample_rates:
-                            self._append_unique_config(configs, seen, {
-                                "device": dev_idx,
-                                "channels": channels,
-                                "samplerate": samplerate,
-                                "blocksize": 2048,
-                                "extra_settings": wasapi_settings,
-                                "label": f"WASAPI loopback ({dev_info.get('name', dev_idx)})",
-                            })
-                except Exception as e:
-                    print(f"[AudioAnalyzerThread] WASAPI device config error (device={dev_idx}): {e}")
+            try:
+                if int(sd.default.device[0]) == dev_idx:
+                    label = f"Default input ({dev_info.get('name', dev_idx)})"
+            except (IndexError, TypeError, ValueError):
+                pass
 
-        for channels in preferred_channel_orders:
-            if channels > max_input_channels:
-                continue
-            for samplerate in preferred_samplerates:
-                self._append_unique_config(configs, seen, {
-                    "device": None,
-                    "channels": channels,
-                    "samplerate": samplerate,
-                    "blocksize": 2048,
-                    "extra_settings": None,
-                    "label": "Default input",
-                })
-
-        if not configs:
-            self._append_unique_config(configs, seen, {
-                "device": None,
-                "channels": 1,
-                "samplerate": 44100,
-                "blocksize": 2048,
-                "extra_settings": None,
-                "label": "Fallback input",
-            })
+            for channels in preferred_channel_orders:
+                if channels > max_input_channels:
+                    continue
+                for samplerate in sample_rates:
+                    self._append_unique_config(configs, seen, {
+                        "device": dev_idx,
+                        "channels": channels,
+                        "samplerate": samplerate,
+                        "blocksize": 2048,
+                        "label": label,
+                    })
 
         return configs
         
@@ -385,7 +321,12 @@ class AudioAnalyzerThread(QThread):
         stream_opened = False
         last_error = None
 
-        for cfg in self._build_stream_configs():
+        configs = self._build_stream_configs()
+        if not configs:
+            self.analyzer_error.emit("No audio input devices are available; audio monitoring is disabled.")
+            return
+
+        for cfg in configs:
             if not self.running:
                 return
             try:
@@ -401,7 +342,6 @@ class AudioAnalyzerThread(QThread):
                     channels=cfg["channels"],
                     samplerate=cfg["samplerate"],
                     blocksize=cfg["blocksize"],
-                    extra_settings=cfg.get("extra_settings"),
                 ):
                     self.current_samplerate = int(cfg["samplerate"])
                     stream_opened = True
