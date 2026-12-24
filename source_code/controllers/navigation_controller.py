@@ -91,12 +91,16 @@ class NavigationController:
                 app.video_current_file_label.setStyleSheet("color: #2ecc71; font-size: 10px; font-style: normal; padding: 2px 5px;")
                 app.widen_current_file_label.setText(f"✅ Working on: {fname}")
                 app.widen_current_file_label.setStyleSheet("color: #2ecc71; font-size: 10px; font-style: normal; padding: 2px 5px;")
+                app.rotate_current_file_label.setText(f"✅ Working on: {fname}")
+                app.rotate_current_file_label.setStyleSheet("color: #2ecc71; font-size: 10px; font-style: normal; padding: 2px 5px;")
                 app.update_extraction_ui(app.classify_media_type(app.video_path) == "video")
             else:
                 app.video_current_file_label.setText("No video loaded — use the Media Loader page to load a video")
                 app.video_current_file_label.setStyleSheet("color: #e67e22; font-style: italic; padding: 2px 5px; font-size: 10px;")
                 app.widen_current_file_label.setText("No video loaded — use the Media Loader page to load a video")
                 app.widen_current_file_label.setStyleSheet("color: #e67e22; font-style: italic; padding: 2px 5px; font-size: 10px;")
+                app.rotate_current_file_label.setText("No video loaded — use the Media Loader page to load a video")
+                app.rotate_current_file_label.setStyleSheet("color: #e67e22; font-style: italic; padding: 2px 5px; font-size: 10px;")
                 app.update_extraction_ui(False)
         elif idx == app.PAGE_CONVERT_EXPORT:
             app.video_frame.setMinimumHeight(80)
@@ -127,7 +131,7 @@ class NavigationController:
 
     def _on_video_tools_tab_changed(self, app, tab_idx):
         """Adjust video frame height and fullscreen button based on active Video Tools tab."""
-        if tab_idx in (2, 3):
+        if tab_idx in (2, 3, 4):
             app.video_frame.setMinimumHeight(420)
             app.video_frame.setMaximumHeight(460)
             app.fullscreen_btn.setVisible(True)

@@ -1,4 +1,32 @@
 # Implementation Log - Karaoke Studio Pro v3
+# Change: Add Explicit Video Rotation to Video Studio (2026-12-13) - COMPLETE
+
+**Status:** Implemented
+
+**Problem:** A screen-recorded video stored as 384×848 appeared upright in the app even though
+the intended landscape presentation was rotated. The source has no rotation metadata, so an
+orientation tag alone cannot correct it.
+
+**Changes:**
+- Added a Rotate Video tab with immediate-action 0°, 90°, 180°, and 270° arrow buttons.
+- Added explicit FFmpeg rotation filters with `-noautorotate`, preserving the original file.
+- Re-encoded H.264/YUV420p video and AAC audio to a separate MP4, then loaded the result.
+- Reset rotation controls on new media loads and returned to the Rotate tab after completion.
+- Added command-builder, component, navigation, and Qt interaction regression coverage.
+- Synchronized the five project documentation files.
+
+**Files Modified:** `source_code/ui/video_tools_page.py`,
+`source_code/controllers/processing_controller.py`,
+`source_code/controllers/navigation_controller.py`, `source_code/main.py`,
+`tests/test_processing_controller.py`, `tests/test_ui_components.py`,
+`tests/test_navigation_controller.py`, `tests/test_ui_regression.py`,
+`documentation/FILE_DEPENDENCIES.md`, `documentation/ARCHITECTURE.md`,
+`documentation/FOLDER_ORGANIZATION_SUMMARY.txt`, `DEVELOPMENT.md`,
+`documentation/IMPLEMENTATION_LOG.md`
+
+**Validation:** Focused tests passed (141 tests); changed Python modules passed `py_compile`.
+A real two-second 90° export of `DEEPAK JI Bin Tere.mp4` produced 848×384 video with AAC audio.
+
 # Change: Avoid Invalid Audio Capture Devices on Startup (2026-12-12) - COMPLETE
 
 **Status:** Implemented

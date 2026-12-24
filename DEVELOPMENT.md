@@ -84,7 +84,7 @@ source_code/
 │   ├── media_loader_page.py  # Media Loader page (file & URL loading)
 │   ├── pitch_page.py         # Playback page
 │   ├── audio_studio_page.py  # Audio Studio (audio-only tools)
-│   ├── video_tools_page.py   # Video Studio (trim/playback/extract/widen)
+│   ├── video_tools_page.py   # Video Studio (trim/playback/extract/widen/rotate)
 │   ├── range_row_section.py  # Shared studio tab style, Start/End range rows, playback-window controls
 │   ├── convert_export_page.py # Convert & Export (conversion/normalization/vocal separation)
 │   └── extra_page.py         # Secondary / legacy page placeholder
@@ -188,6 +188,12 @@ The staged ownership map, migration phases, all-feature Qt UI regression gates, 
 ### Feature 4: Video Aspect Ratio Control ✅
 - Scale videos to 16:9 aspect ratio
 - Uses the user-verified FFmpeg crop/zoom widen command; current crop-height multiplier is `0.3`
+
+### Feature 5: Video Rotation ✅
+- Rotate a loaded video by clicking 0°, 90°, 180°, or 270° arrow buttons in Video Studio
+- Uses explicit FFmpeg filters with `-noautorotate` so the selected angle is not combined with hidden input rotation
+- Exports a separate H.264 MP4 with AAC audio and loads the corrected copy without modifying the original
+- The supplied portrait 384×848 sample produces a landscape 848×384 result at 90°
 
 ### Feature 5: Audio Extraction ✅
 - Extract audio from video files to WAV format

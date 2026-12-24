@@ -166,9 +166,9 @@ The seek slider must define its own visible groove and handle colors rather than
 **Video Frame Height Rules (handle_navigation_change in main.py):**
 - idx 0/1 (Media Loader, Playback): min=420, max=unlimited
 - idx 2 (Audio Studio): min=80, max=100 (audio-only) or max=220
-- idx 3 (Video Studio): min=80, max=220 (Audio Extraction and Widen tabs use min=420, max=460, vertical scrollbar hidden)
+- idx 3 (Video Studio): min=80, max=220 (Audio Extraction, Widen, and Rotate tabs use min=420, max=460, vertical scrollbar hidden)
 - idx 4 (Convert & Export): min=80, max=220
-- Video Studio tab indexes: Trimming=0, Playback Window=1, Audio Extraction=2, Widen Video=3
+- Video Studio tab indexes: Trimming=0, Playback Window=1, Audio Extraction=2, Widen Video=3, Rotate Video=4
 
 **Navigation Signal (IMPORTANT):**
 - Use `nav_list.itemClicked` NOT `nav_list.currentRowChanged`
@@ -519,6 +519,26 @@ is_video = os.path.splitext(file_path)[1].lower() in video_exts
 - Widen tab preview uses a larger page-specific video frame cap (min=420, max=520); other Video Studio tabs stay compact.
 - After `widen_task` completes and auto-loads the output, the app returns to Video Studio's Widen tab (tab index 3).
 - Do not switch this path to plain padding or blurred background fill.
+
+### 23. VIDEO STUDIO ROTATION (2026-12-13) ✅ COMPLETE
+**Files to update together:**
+- `source_code/ui/video_tools_page.py` → Add the Rotate Video tab and four immediate-action arrow buttons
+- `source_code/controllers/processing_controller.py` → Build explicit 0°/90°/180°/270° FFmpeg filters
+- `source_code/controllers/navigation_controller.py` → Update Video Studio labels and preview sizing
+- `source_code/main.py` → Wire rotation export, reset state, and return to the Rotate tab
+- `tests/test_processing_controller.py`, `tests/test_ui_components.py`, `tests/test_navigation_controller.py`, `tests/test_ui_regression.py` → Cover command filters and UI wiring
+- All five synchronized documentation files → Document the feature and validation
+
+**Behavior:**
+- Rotation uses `-noautorotate` so the selected angle is applied explicitly to the encoded pixels.
+- 0° uses `null`; 90° uses `transpose=1`; 180° uses `hflip,vflip`; 270° uses `transpose=2`.
+- Clicking an angle button starts the export immediately. The original file is preserved. The app writes a new MP4, re-encodes H.264 video, preserves optional audio as AAC, and loads the result.
+- Completion returns to Video Studio's Rotate tab at index 4.
+
+**Validation:**
+- [ ] Focused processing, navigation, component, and Qt UI regression tests pass
+- [ ] Changed Python modules pass `py_compile`
+- [ ] A real FFmpeg export changes the sample dimensions correctly and retains audio
 
 ### 15. VIDEO STUDIO FULLSCREEN ACCESS (2026-07-06) ✅ COMPLETE
 **Files changed:** `source_code/main.py` only

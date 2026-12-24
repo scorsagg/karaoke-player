@@ -428,6 +428,9 @@ class KaraokeApp(QWidget):
         self.widen_current_file_label = video_tools_page_components["widen_current_file_label"]
         self.widen_crop_y_spin = video_tools_page_components["widen_crop_y_spin"]
         self.widen_exec_btn = video_tools_page_components["widen_exec_btn"]
+        self.rotate_current_file_label = video_tools_page_components["rotate_current_file_label"]
+        self.rotate_buttons = video_tools_page_components["rotate_buttons"]
+        self.rotate_status_label = video_tools_page_components["rotate_status_label"]
         self.video_trim_ranges_container = video_tools_page_components["trim_ranges_container"]
         self.video_trim_add_range_btn = video_tools_page_components["trim_add_range_btn"]
         self.video_trim_add_range = video_tools_page_components.get("trim_add_range")
@@ -509,6 +512,8 @@ class KaraokeApp(QWidget):
             self.realtime_pitch_toggle.toggled.connect(self.on_realtime_pitch_toggled)
         self.export_btn.clicked.connect(self.export_video)
         self.widen_exec_btn.clicked.connect(self.widen_active_video_canvas)
+        for angle, button in self.rotate_buttons.items():
+            button.clicked.connect(lambda _checked=False, value=angle: self.rotate_active_video(value))
         audio_file_btn.clicked.connect(self.load_audio_tools_file)
         self.audio_dl_btn.clicked.connect(lambda: self.download_audio(audio_url_input))
         self.extract_btn.clicked.connect(self.extract_audio_from_video)
@@ -1288,6 +1293,7 @@ class KaraokeApp(QWidget):
         self.video_trim_format_combo.setCurrentIndex(0)
         self.extract_format_combo.setCurrentIndex(0)
         self.widen_crop_y_spin.setValue(0.10)
+        self.rotate_status_label.setText("Ready to rotate video")
 
         # Reset Convert & Export controls.
         self.convert_source_combo.setCurrentIndex(0)
@@ -1750,6 +1756,32 @@ class KaraokeApp(QWidget):
 
         duration = self.get_video_duration_via_ffprobe(abs_in)
         self.launch_async_task(cmd, abs_out, "widen_task", override_duration=duration)
+
+    def rotate_active_video(self, rotation_angle):
+        """Export the loaded video with an explicit 0/90/180/270-degree rotation."""
+        target_input = self.video_path
+        if not target_input or not os.path.exists(target_input):
+            QMessageBox.warning(self, "Missing Asset Input", "Load a video from the Media Loader page first.")
+            return
+        if self.classify_media_type(target_input) != "video":
+            QMessageBox.warning(self, "No Video", "Current file is not a video.")
+            return
+
+        rotation_angle = int(rotation_angle)
+        suffix = f"_rotated_{rotation_angle}"
+        output_path = build_output_path(
+            self.settings["download_directory"], target_input, suffix, "mp4"
+        )
+        abs_in = to_ffmpeg_path(target_input)
+        abs_out = to_ffmpeg_path(output_path)
+        cmd = self.processing_controller.build_video_rotation_cmd(
+            self, abs_in, abs_out, rotation_angle
+        )
+
+        show_task_splash(self, "rotate_task")
+        self.rotate_status_label.setText(f"Rotating video {rotation_angle}°...")
+        duration = self.get_video_duration_via_ffprobe(abs_in)
+        self.launch_async_task(cmd, abs_out, "rotate_task", override_duration=duration)
 
     def update_extraction_ui(self, is_video):
         return self.media_controller.update_extraction_ui(self, is_video)
@@ -3108,6 +3140,12 @@ class KaraokeApp(QWidget):
         self.handle_navigation_change(PAGE_VIDEO_STUDIO)
         self.video_tools_tabs.setCurrentIndex(3)
         self._on_video_tools_tab_changed(3)
+
+    def _return_to_rotate_video_tab(self):
+        """Return to Video Studio's Rotate tab after a rotation export reloads."""
+        self.handle_navigation_change(PAGE_VIDEO_STUDIO)
+        self.video_tools_tabs.setCurrentIndex(4)
+        self._on_video_tools_tab_changed(4)
 
     def _return_to_amplify_export_tab(self):
         """Return to Convert & Export's Amplify tab after an amplify export reloads."""

@@ -188,6 +188,44 @@ class ProcessingController:
 
         return cmd
 
+    def build_video_rotation_cmd(self, app, input_file, output_file, rotation_angle):
+        """Build an FFmpeg command that applies an explicit clockwise video rotation."""
+        ffmpeg_path = app.settings["ffmpeg_path"]
+        angle = int(rotation_angle) % 360
+        filters = {
+            0: "null",
+            90: "transpose=1",
+            180: "hflip,vflip",
+            270: "transpose=2",
+        }
+        if angle not in filters:
+            raise ValueError("Rotation angle must be 0, 90, 180, or 270 degrees")
+
+        return [
+            ffmpeg_path,
+            "-y",
+            "-noautorotate",
+            "-i",
+            input_file,
+            "-vf",
+            filters[angle],
+            "-map",
+            "0:v:0",
+            "-map",
+            "0:a?",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "fast",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "192k",
+            output_file,
+        ]
+
     def _build_join_merge_cmd(self, app, input_a, input_b, mode, out_path):
         """Build ffmpeg command for merge/join operations."""
         ffmpeg = app.settings["ffmpeg_path"]
@@ -536,3 +574,5 @@ class ProcessingController:
 
             if task_key == "widen_task":
                 QTimer.singleShot(100, app._return_to_widen_video_tab)
+            if task_key == "rotate_task":
+                QTimer.singleShot(100, app._return_to_rotate_video_tab)

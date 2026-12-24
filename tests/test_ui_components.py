@@ -164,6 +164,10 @@ class TestVideoToolsPage:
     def test_extraction_and_widen_controls_exist(self, page):
         assert {"extract_btn", "extract_format_combo", "extract_status_label"} <= set(page)
         assert {"widen_crop_y_spin", "widen_exec_btn"} <= set(page)
+        assert {"rotate_buttons", "rotate_status_label"} <= set(page)
+        assert set(page["rotate_buttons"]) == {0, 90, 180, 270}
+        assert "90°" in page["rotate_buttons"][90].text()
+        assert "Counter-clockwise" in page["rotate_buttons"][270].text()
 
     def test_playback_window_add_range_helper_appends_a_row(self, page):
         container = page["pw_ranges_container"]
