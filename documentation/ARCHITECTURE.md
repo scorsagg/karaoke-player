@@ -95,7 +95,7 @@ source_code/
 │   ├── media_loader_page.py       # Media loader controls
 │   ├── pitch_page.py              # Playback controls page
 │   ├── audio_studio_page.py       # Audio-only tools (trim ranges + playback window)
-│   ├── video_tools_page.py        # Video tools + extraction + widen + playback window
+│   ├── video_tools_page.py        # Video tools + extraction + widen + rotate + playback window
 │   ├── convert_export_page.py     # Format conversion + normalization + vocal separator + amplify/export
 │   ├── range_row_section.py       # Shared studio tab stylesheet + Start/End range rows + playback-window controls
 │   ├── sidebar.py                 # Navigation list
@@ -184,9 +184,9 @@ Module mapping:
 Video frame height is controlled per-page in `handle_navigation_change()`:
 - Pages 0/1: min=420px, no max — large video area
 - Page 2 (Audio Studio): min=80px, max=100px (audio-only) / 220px (video)
-- Page 3 (Video Studio): min=80px, max=220px, and min=420px/max=460px on Audio Extraction and Widen tabs with the vertical scrollbar hidden
+- Page 3 (Video Studio): min=80px, max=220px, and min=420px/max=460px on Audio Extraction, Widen, and Rotate tabs with the vertical scrollbar hidden
 - Page 4 (Convert & Export): min=80px, max=220px
-- Video Studio tab sizing is handled by `_on_video_tools_tab_changed()`; Widen Video is tab index 3.
+- Video Studio tab sizing is handled by `_on_video_tools_tab_changed()`; Widen Video is tab index 3 and Rotate Video is tab index 4.
 
 **Fullscreen:** `toggle_video_fullscreen()` removes the height cap on enter (sets max=unlimited),
 then calls `handle_navigation_change(current_idx)` on exit to restore page-correct constraints.
@@ -209,6 +209,17 @@ Validation rules:
 - Values are clamped to media duration
 - Overlapping/touching ranges are merged before command construction
 - Empty valid set blocks export
+
+### Video Tools: Explicit Rotation (updated 2026-12-13)
+
+The Rotate Video tab exports a corrected copy without changing the loaded source. Each arrow button starts its angle immediately:
+- 0° uses a pass-through `null` filter.
+- 90° uses `transpose=1` (clockwise).
+- 180° uses `hflip,vflip`.
+- 270° uses `transpose=2` (counter-clockwise).
+- FFmpeg runs with `-noautorotate`, so existing input metadata does not introduce an additional implicit turn.
+- Video is re-encoded to H.264/YUV420p and optional audio is encoded to AAC.
+- Successful exports are loaded into the player and return to Rotate Video tab index 4.
 
 ### Playback Pitch Display (updated 2026-06-30)
 

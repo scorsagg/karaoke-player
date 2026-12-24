@@ -134,6 +134,7 @@ class FakeApp:
         self.video_tools_scroll = FakeScroll()
         self.video_current_file_label = FakeLabel()
         self.widen_current_file_label = FakeLabel()
+        self.rotate_current_file_label = FakeLabel()
         self.amp_status_label = FakeLabel()
         self._live_amp_preview_active = False
         self._current_is_audio_only = False
@@ -349,6 +350,7 @@ class TestVideoStudioLabels:
 
         assert app.video_current_file_label.text() == "✅ Working on: song.mp4"
         assert app.widen_current_file_label.text() == "✅ Working on: song.mp4"
+        assert app.rotate_current_file_label.text() == "✅ Working on: song.mp4"
         assert app.extraction_ui_calls == [True]
         assert "#2ecc71" in app.video_current_file_label.styleSheet()
 
@@ -360,6 +362,7 @@ class TestVideoStudioLabels:
         assert "No video loaded" in app.video_current_file_label.text()
         assert app.extraction_ui_calls == [False]
         assert "#e67e22" in app.widen_current_file_label.styleSheet()
+        assert "#e67e22" in app.rotate_current_file_label.styleSheet()
 
 
 class TestDeferredActivation:
@@ -399,7 +402,7 @@ class TestDeferredActivation:
 
 
 class TestVideoToolsTabChanged:
-    @pytest.mark.parametrize("tab_idx", [2, 3])
+    @pytest.mark.parametrize("tab_idx", [2, 3, 4])
     def test_preview_tabs_use_tall_frame_without_scrollbar(self, controller, tab_idx):
         app = FakeApp()
 
@@ -410,7 +413,7 @@ class TestVideoToolsTabChanged:
         assert app.fullscreen_btn.visible is True
         assert app.video_frame.geometry_updates == 1
 
-    @pytest.mark.parametrize("tab_idx", [0, 1, 4])
+    @pytest.mark.parametrize("tab_idx", [0, 1])
     def test_other_tabs_use_short_frame_with_scrollbar(self, controller, tab_idx):
         app = FakeApp()
 

@@ -337,6 +337,30 @@ class TestMultiTrimCmds:
         assert cmd[cmd.index("-c:v") + 1] == expected_video_codec
 
 
+class TestVideoRotationCmd:
+    @pytest.mark.parametrize(
+        "angle, expected_filter",
+        [
+            (0, "null"),
+            (90, "transpose=1"),
+            (180, "hflip,vflip"),
+            (270, "transpose=2"),
+        ],
+    )
+    def test_rotation_angle_uses_explicit_filter(self, controller, app, angle, expected_filter):
+        cmd = controller.build_video_rotation_cmd(app, "in.mp4", "out.mp4", angle)
+
+        assert cmd[cmd.index("-vf") + 1] == expected_filter
+        assert cmd[cmd.index("-c:v") + 1] == "libx264"
+        assert cmd[cmd.index("-c:a") + 1] == "aac"
+        assert "-noautorotate" in cmd
+        assert cmd[-1] == "out.mp4"
+
+    def test_invalid_rotation_angle_is_rejected(self, controller, app):
+        with pytest.raises(ValueError, match="0, 90, 180, or 270"):
+            controller.build_video_rotation_cmd(app, "in.mp4", "out.mp4", 45)
+
+
 class TestJoinMergeCmd:
     def test_video_audio_merge_orders_inputs_by_media_type(self, controller):
         app = FakeApp(media_types={"/a.mp4": "video", "/b.mp3": "audio"})

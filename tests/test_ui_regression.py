@@ -171,7 +171,7 @@ def application(qapp, monkeypatch, tmp_path):
 
     for name in (
         "download_video", "download_audio", "load_audio_tools_file",
-        "extract_audio_from_video", "widen_active_video_canvas",
+        "extract_audio_from_video", "widen_active_video_canvas", "rotate_active_video",
         "trim_audio", "convert_audio_format", "normalize_audio",
         "start_audio_separator", "select_merge_input_a", "select_merge_input_b",
         "execute_join_merge", "amplify_export_media", "start_live_amplify_preview",
@@ -347,6 +347,10 @@ def test_audio_and_video_studio_actions_are_clickable(application, qapp):
     _reveal_widget(qapp, app, app.widen_exec_btn)
     QTest.mouseClick(app.widen_exec_btn, Qt.MouseButton.LeftButton)
     assert calls["app.widen_active_video_canvas"]
+    _click_tab(qapp, app.video_tools_tabs, 4)
+    _reveal_widget(qapp, app, app.rotate_buttons[90])
+    QTest.mouseClick(app.rotate_buttons[90], Qt.MouseButton.LeftButton)
+    assert calls["app.rotate_active_video"][-1][0] == (90,)
     _click_tab(qapp, app.video_tools_tabs, 1)
     video_window_rows = app.video_pw_ranges_container.layout().count()
     QTest.mouseClick(app.video_pw_add_range_btn, Qt.MouseButton.LeftButton)

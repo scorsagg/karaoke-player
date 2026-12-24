@@ -43,7 +43,7 @@
 │  │  ├─ playback_bar.py          (play/pause/stop/seek/volume; visible activity timeline)
 │  │  ├─ range_row_section.py     (shared time-range row builders)
 │  │  ├─ sidebar.py              (navigation & settings sidebar)
-│  │  ├─ video_tools_page.py     (video trim + extraction + widen)
+│  │  ├─ video_tools_page.py     (video trim + extraction + widen + rotate)
 │  │  └─ extra_page.py           (legacy/secondary page placeholder)
 │  │
 │  ├─ utils/

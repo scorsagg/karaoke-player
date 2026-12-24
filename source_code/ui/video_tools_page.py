@@ -1,4 +1,4 @@
-﻿"""Video Tools page UI component - video trimming and playback window"""
+﻿"""Video Tools page UI component - video trimming, playback, and rotation"""
 
 # Module-level hook that main can set to provide the current video length (seconds)
 video_length_getter = lambda: 0
@@ -175,6 +175,54 @@ def create_video_tools_page():
 
     tabs.addTab(widen_tab, "📐 Widen Video")
 
+    # ── TAB 5: ROTATE VIDEO ──────────────────────────────────────────────────
+    rotate_tab = QWidget()
+    rotate_layout = QVBoxLayout(rotate_tab)
+    rotate_layout.setContentsMargins(6, 8, 6, 6)
+
+    rotate_title = QLabel("<b>ROTATE VIDEO</b>")
+    rotate_title.setFont(QFont("Segoe UI", 11, QFont.Bold))
+    rotate_layout.addWidget(rotate_title)
+
+    rotate_desc = QLabel(
+        "Choose a clockwise rotation angle. The original file is kept unchanged "
+        "and a corrected MP4 is exported and loaded."
+    )
+    rotate_desc.setStyleSheet("color: #aaa; font-size: 9px; font-style: italic;")
+    rotate_desc.setWordWrap(True)
+    rotate_layout.addWidget(rotate_desc)
+    rotate_layout.addSpacing(10)
+
+    rotate_current_file_label = QLabel("No video loaded - use the Media Loader page to load a video")
+    rotate_current_file_label.setStyleSheet(
+        "color: #e67e22; font-style: italic; padding: 2px 5px; font-size: 10px;"
+    )
+    rotate_layout.addWidget(rotate_current_file_label)
+
+    rotate_button_style = (
+        "background-color: #8e44ad; min-height: 45px; font-weight: bold; "
+        "font-size: 13px; color: white; border-radius: 4px;"
+    )
+    rotate_buttons = {
+        0: QPushButton("↺ 0° (No rotation)"),
+        90: QPushButton("↻ 90° (Clockwise)"),
+        180: QPushButton("↻ 180° (Upside down)"),
+        270: QPushButton("↺ 270° (Counter-clockwise)"),
+    }
+    rotate_button_grid = QHBoxLayout()
+    for angle, button in rotate_buttons.items():
+        button.setProperty("rotation_angle", angle)
+        button.setStyleSheet(rotate_button_style)
+        rotate_button_grid.addWidget(button)
+    rotate_layout.addLayout(rotate_button_grid)
+
+    rotate_status_label = QLabel("Ready to rotate video")
+    rotate_status_label.setStyleSheet("color: #888; font-size: 10px;")
+    rotate_layout.addWidget(rotate_status_label)
+    rotate_layout.addStretch()
+
+    tabs.addTab(rotate_tab, "🔄 Rotate Video")
+
     return {
         "page": page,
         "tabs": tabs,
@@ -183,6 +231,10 @@ def create_video_tools_page():
         "widen_current_file_label": widen_current_file_label,
         "widen_crop_y_spin": widen_crop_y_spin,
         "widen_exec_btn": widen_exec_btn,
+        # Rotate Video tab
+        "rotate_current_file_label": rotate_current_file_label,
+        "rotate_buttons": rotate_buttons,
+        "rotate_status_label": rotate_status_label,
         # Trim tab
         "trim_ranges_container": trim_ranges_container,
         "trim_add_range_btn": trim_add_range_btn,
