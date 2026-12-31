@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Karaoke Studio | HTML Prototype</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="Karaoke Studio home">
+        <span class="brand-mark">K</span>
+        <span><strong>Karaoke Studio</strong><small>Performance workspace</small></span>
+      </a>
+
+      <nav class="main-nav" aria-label="Main navigation">
+        <button class="nav-item active" data-page="media"><span class="nav-icon">01</span><span>Media Loader</span></button>
+        <button class="nav-item" data-page="playback"><span class="nav-icon">02</span><span>Playback</span></button>
+        <button class="nav-item" data-page="audio"><span class="nav-icon">03</span><span>Audio Studio</span></button>
+        <button class="nav-item" data-page="video"><span class="nav-icon">04</span><span>Video Studio</span></button>
+        <button class="nav-item" data-page="export"><span class="nav-icon">05</span><span>Convert &amp; Export</span></button>
+      </nav>
+
+      <div class="sidebar-card">
+        <span class="status-dot"></span>
+        <div><strong>Ready to perform</strong><small>All systems operational</small></div>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Karaoke Studio Pro</p>
+          <h1 id="page-title">Media Loader</h1>
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-button" aria-label="Notifications" title="Notifications">!</button>
+          <button class="profile-button" aria-label="Open profile menu">KS</button>
+        </div>
+      </header>
+
+      <article class="now-playing panel media-session" id="media-session">
+        <div class="video-stage">
+          <video id="media-player" class="media-player" playsinline preload="metadata"></video>
+          <div class="stage-glow"></div>
+        </div>
+        <div class="now-playing-details" id="now-playing-details">
+          <span class="now-playing-status" id="now-playing-status">NO MEDIA LOADED</span>
+          <span class="now-playing-track" id="now-playing-track"></span>
+        </div>
+        <div class="player-panel">
+          <div class="track-progress"><span id="elapsed">00:00</span><input id="seek" type="range" min="0" max="100" value="0"><span id="duration">00:00</span></div>
+          <div class="transport-row">
+            <div class="transport-actions transport-left">
+              <button class="transport-button" id="rewind-track" aria-label="Back 10 seconds">◀ 10s</button>
+              <button class="transport-button play" id="play-toggle" aria-label="Play">▶ Play</button>
+              <button class="transport-button" id="stop-track" aria-label="Stop" title="Stop">■ Stop</button>
+              <button class="transport-button" id="forward-track" aria-label="Forward 10 seconds">+10s ▶</button>
+            </div>
+            <div class="audio-output" id="audio-output">
+              <span class="audio-label">Audio:</span>
+              <div class="audio-meter" aria-label="Live audio level">
+                <i id="audio-meter-bar"></i>
+                <span id="audio-meter-reading">-∞ dBFS</span>
+              </div>
+            </div>
+            <div class="right-controls">
+              <button class="transport-button full-video" id="full-video" aria-label="Full screen" title="Full screen">▣ Full Screen</button>
+              <button class="transport-button restore-video" id="restore-video" aria-label="Exit full video" title="Exit full video">▣ Exit Full</button>
+              <div class="volume-control"><button id="mute-toggle" class="mute-toggle" type="button" aria-label="Mute" title="Mute" aria-pressed="false">🔊</button><input id="volume" type="range" min="0" max="100" value="80" aria-label="Volume"><output id="volume-level" for="volume">80%</output></div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <section class="page active" data-page-panel="media">
+        <div class="grid two-columns media-load-cards">
+          <article class="panel import-media-card">
+            <div class="panel-heading"><div><p class="eyebrow">Local files</p><h3>Choose a track</h3></div><span class="tag">MP4 / MP3 / WAV</span></div>
+            <div class="drop-zone" id="drop-zone" role="button" tabindex="0" aria-label="Choose or drop media file"><span class="drop-icon">+</span><strong>Drop media here</strong><small>or choose a file from this device</small></div>
+          </article>
+          <article class="panel url-media-card">
+            <div class="panel-heading"><div><p class="eyebrow">Online source</p><h3>YouTube / Stream Target URL</h3></div></div>
+            <label class="field-label" for="media-url">Media URL</label>
+            <div class="input-row"><textarea id="media-url" rows="2" placeholder="Paste network audio/video stream links here..."></textarea><button class="button primary" id="load-url">Download and Load</button></div>
+            <p class="hint">Supports direct media links and online video sources.</p>
+          </article>
+        </div>
+        <input type="file" id="file-input" accept="audio/*,video/*" hidden>
+
+        <article class="panel recent-panel">
+          <div class="panel-heading"><div><p class="eyebrow">Session</p><h3>Recently loaded</h3></div><button class="text-button">Clear history</button></div>
+          <div class="media-list" id="media-list">
+            <div class="media-row"><span class="track-art coral-art">N</span><div><strong>Neon Nights</strong><small>Backing track · 03:42</small></div><span class="tag">MP3</span><button class="icon-button" aria-label="Load Neon Nights">›</button></div>
+            <div class="media-row"><span class="track-art cyan-art">S</span><div><strong>Silver Lining</strong><small>Music video · 04:18</small></div><span class="tag">MP4</span><button class="icon-button" aria-label="Load Silver Lining">›</button></div>
+          </div>
+        </article>
+      </section>
+
+      <section class="page" data-page-panel="playback">
+        <div class="page-intro"><div><p class="eyebrow">Playback adjustment</p><h2>Pitch &amp; speed</h2></div><button class="button primary" id="reset-playback">Reset</button></div>
+        <div class="grid metric-grid">
+          <article class="metric-card"><span>KEY</span><strong>A minor</strong><small>Original</small></article>
+          <article class="metric-card"><span>TEMPO</span><strong id="tempo-value">100%</strong><small>Playback speed</small></article>
+          <article class="metric-card"><span>PITCH</span><strong id="pitch-value">0 semitones</strong><small>Live adjustment</small></article>
+        </div>
+        <article class="panel adjustment-panel">
+          <div class="control-stack"><label>Playback speed <input id="speed-control" type="range" min="50" max="150" value="100"></label><label>Pitch <input id="pitch-control" type="range" min="-12" max="12" value="0"></label></div>
+        </article>
+      </section>
+
+      <section class="page" data-page-panel="audio">
+        <div class="page-intro"><div><p class="eyebrow">Audio production</p><h2>Shape the sound</h2></div><button class="button primary" id="analyze-button">Analyze track</button></div>
+        <div class="grid studio-grid">
+          <article class="panel waveform-panel"><div class="panel-heading"><div><p class="eyebrow">Waveform</p><h3>Track overview</h3></div><span class="tag" id="analysis-status">Ready</span></div><div class="waveform" id="waveform"></div><div class="waveform-footer"><span>00:00</span><span>03:42</span></div></article>
+          <article class="panel"><div class="panel-heading"><div><p class="eyebrow">Vocal tools</p><h3>Voice controls</h3></div></div><div class="control-stack"><label>Lead vocal <input type="range" value="82"></label><label>Backing vocal <input type="range" value="64"></label><label>Room ambience <input type="range" value="28"></label></div></article>
+          <article class="panel"><div class="panel-heading"><div><p class="eyebrow">Processing</p><h3>Enhancement</h3></div></div><div class="toggle-list"><label><span>Noise reduction</span><input type="checkbox" checked></label><label><span>Vocal clarity</span><input type="checkbox" checked></label><label><span>Warmth</span><input type="checkbox"></label></div></article>
+          <article class="panel meter-panel"><div class="panel-heading"><div><p class="eyebrow">Output</p><h3>Level monitor</h3></div></div><div class="meters"><i style="--level:76%"></i><i style="--level:89%"></i><i style="--level:68%"></i><i style="--level:93%"></i><i style="--level:81%"></i><i style="--level:72%"></i><i style="--level:58%"></i></div></article>
+        </div>
+      </section>
+
+      <section class="page" data-page-panel="video">
+        <div class="page-intro"><div><p class="eyebrow">Visual production</p><h2>Make the stage yours</h2></div><button class="button primary">Apply changes</button></div>
+        <div class="grid video-grid">
+          <article class="panel preview-panel"><div class="panel-heading"><div><p class="eyebrow">Preview</p><h3>Video canvas</h3></div><span class="tag">1920 × 1080</span></div><div class="video-preview"><div class="preview-type"><small>LIVE PREVIEW</small><strong>SING YOUR<br>HEART OUT</strong></div></div></article>
+          <article class="panel"><div class="panel-heading"><div><p class="eyebrow">Adjustments</p><h3>Frame tools</h3></div></div><div class="control-stack"><label>Brightness <input type="range" value="54"></label><label>Contrast <input type="range" value="68"></label><label>Warmth <input type="range" value="42"></label></div><div class="segmented"><button class="active">Fit</button><button>Fill</button><button>Original</button></div></article>
+        </div>
+      </section>
+
+      <section class="page" data-page-panel="export">
+        <div class="page-intro"><div><p class="eyebrow">Final output</p><h2>Convert &amp; export</h2></div><button class="button primary" id="start-export">Start export</button></div>
+        <div class="grid export-grid">
+          <article class="panel"><div class="panel-heading"><div><p class="eyebrow">Format</p><h3>Output setup</h3></div></div><div class="option-grid"><button class="option-card active"><strong>MP4</strong><small>Video</small></button><button class="option-card"><strong>MP3</strong><small>Audio</small></button><button class="option-card"><strong>WAV</strong><small>Lossless</small></button></div><div class="control-stack"><label>Quality<select><option>High 1080p</option><option>Standard 720p</option><option>Compact 480p</option></select></label><label>Destination<input type="text" value="C:\\Karaoke Studio\\Exports"></label></div></article>
+          <article class="panel export-summary"><div class="panel-heading"><div><p class="eyebrow">Summary</p><h3>Ready to render</h3></div></div><dl><div><dt>Source</dt><dd>Neon Nights</dd></div><div><dt>Duration</dt><dd>03:42</dd></div><div><dt>Estimated size</dt><dd>182 MB</dd></div></dl><div class="progress-track"><i id="export-progress"></i></div><p class="hint" id="export-status">Select Start export to begin.</p></article>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

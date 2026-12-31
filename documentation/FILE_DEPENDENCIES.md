@@ -1,5 +1,26 @@
 # Karaoke Studio Pro - File Dependencies & Update Checklist
 
+### HTML PROTOTYPE MEDIA LOADER CHANGES
+**Files to update:**
+- `html_karaoke_prototype/templates/index.html` - Media Loader structure and transport controls
+- `html_karaoke_prototype/static/css/styles.css` - Desktop-reference layout and responsive behavior
+- `html_karaoke_prototype/static/js/app.js` - 10-second seek, play/pause, stop, and transport interactions
+- `documentation/ARCHITECTURE.md` - Prototype role and Media Loader layout guidance
+- `documentation/FOLDER_ORGANIZATION_SUMMARY.txt` - Prototype file inventory
+- `DEVELOPMENT.md` - Prototype run instructions
+- `documentation/IMPLEMENTATION_LOG.md` - Change summary and validation
+
+**Validation:**
+- Start `python html_karaoke_prototype/app.py`
+- Verify `http://127.0.0.1:5000/`, stylesheet, and JavaScript return HTTP 200
+- Check desktop, tablet, and narrow layouts for compact two-card Media Loader wrapping
+- Verify one play/pause control, one stop control, 10-second seek controls, Full Screen,
+  and speaker mute/unmute behavior
+- Verify now-playing title and file details appear below the media stage
+- Verify direct media URLs play, YouTube URLs are resolved through yt-dlp, and the live meter responds
+- Verify desktop bridge absolute-path resolution and standard-browser filename fallback
+- Verify the native desktop chooser returns and displays an absolute Windows path
+
 **IMPORTANT:** Before making ANY changes to the codebase, consult this file to identify all related files that need updating together.
 
 ## When Making Changes to These Areas, Update These Files:

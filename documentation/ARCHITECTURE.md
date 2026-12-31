@@ -1,5 +1,25 @@
 # 🎤 Karaoke Studio Pro v3 - Architecture
 
+## HTML Prototype
+
+`html_karaoke_prototype/` is a Flask-hosted presentation prototype separate from the active
+PySide6 desktop application. It mirrors the five-page navigation and Media Loader workflow
+for web layout exploration. The Media Loader reference layout uses a wide media stage,
+progress rail, left transport controls, centered audio meter, right volume/full-video controls,
+and two concise cards for local-file and URL loading.
+The prototype transport exposes play, stop, 10-second seek, fullscreen, and mute controls;
+the audio meter is omitted until live playback metering is implemented.
+Playing media details are shown in a dedicated strip below the media stage.
+The prototype loads direct media URLs in the browser and resolves YouTube URLs through the bundled
+yt-dlp executable. Playback output is measured with the Web Audio analyser for live dBFS display.
+Absolute local media paths require a desktop host bridge. The prototype uses `file.path` or
+`file.nativePath` when provided (for example by Electron), then
+`window.KaraokeDesktop.resolveMediaPath()` or `window.pywebview.api.resolve_media_path()`.
+A standalone browser cannot expose OS absolute paths for privacy and security reasons.
+The Flask desktop prototype avoids that limitation by opening a native Windows file dialog through
+`/api/choose-local-media`, returning the resolved absolute path, and streaming the file through
+`/api/local-media`. Browser drag-and-drop and file-input selection remain supported as fallbacks.
+
 ## Overview
 
 Karaoke Studio Pro v3 is a feature-rich cross-platform karaoke application built with Python, PySide6 (Qt6), and VLC. It provides video playback, YouTube downloads, real-time audio level monitoring with configurable room calibration, and playback controls for karaoke enthusiasts.
