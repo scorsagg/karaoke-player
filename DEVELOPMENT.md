@@ -1,5 +1,27 @@
 # Development Guide - Karaoke Studio Pro v3
 
+## HTML Prototype
+
+The web-only presentation prototype is separate from the desktop application.
+
+```powershell
+cd html_karaoke_prototype
+python -m pip install -r requirements.txt
+python app.py
+```
+
+Open `http://127.0.0.1:5000/`. The Media Loader view follows the desktop reference for progress,
+transport, and audio/volume controls while presenting local-file and URL loading in two concise cards.
+The web prototype speaker control supports mute/unmute. Live playback RMS/dBFS metering uses the
+Web Audio analyser. Direct media URLs load in the browser; YouTube URLs are resolved through the
+bundled yt-dlp executable by the prototype Flask host.
+For a desktop host, expose `window.KaraokeDesktop.resolveMediaPath(fileMetadata)` or
+`window.pywebview.api.resolve_media_path(name, size, lastModified)` to return the real absolute path.
+Standard browsers may only reveal the filename.
+When the HTML prototype runs as the desktop-hosted Flask UI, clicking Choose or the drop zone opens
+a native Windows file dialog. The prototype resolves and displays the selected absolute path and
+streams the file back from a localhost endpoint.
+
 Complete development and contribution guide for Karaoke Studio Pro.
 
 **For Copilot:** See `.copilot-instructions.md` (auto-loaded)

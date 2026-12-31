@@ -1,4 +1,43 @@
 # Implementation Log - Karaoke Studio Pro v3
+# Change: HTML Prototype Media Loader Desktop Layout (2026-12-31) - COMPLETE
+
+**Status:** Implemented
+
+**What Changed:**
+- Reworked the HTML prototype Media Loader controls to follow the desktop reference layout.
+- Added a wide progress rail, 10-second seek controls, play/pause/stop transport, audio meter,
+  full-video control, volume control, and a compact two-card local/URL loading area.
+- Removed the duplicate Choose media button; the drop zone is now the single local-file picker.
+- Enlarged the Media URL control to a two-row textarea so pasted URLs remain readable.
+- Removed the duplicate Pause control, hid the inactive audio meter, renamed Full Video to Full Screen,
+  and made the speaker icon toggle audio mute/unmute.
+- Added pointer, hover, drag, and keyboard affordances to the Media Loader drop zone.
+- Added a dedicated now-playing details strip directly below the media stage and above playback controls.
+- Reduced the now-playing details strip to one line, changed the local loading card heading to
+  "Choose a track", and show "No media loaded" until a file is selected.
+- Restored the compact cyan status/track styling for the one-line now-playing strip.
+- Added live Web Audio RMS/dBFS metering and functional direct or yt-dlp-resolved media URL loading.
+- Added desktop bridge support for absolute local file paths, while preserving the standard browser
+  filename fallback and never fabricating an absolute path.
+- Added a native Flask desktop file dialog for the HTML prototype. The selected local file is
+  streamed back to the browser and its real resolved absolute path is shown in the now-playing line.
+- Fixed native selected-file playback by importing Flask `send_file`; `/api/local-media` now serves
+  real MP4 files successfully with HTTP 200 and `Accept-Ranges`.
+- Added responsive wrapping for tablet and narrow layouts.
+- Updated the HTML prototype JavaScript for 10-second seek and transport text states.
+- Synchronized the five project documentation files.
+
+**Files Modified:** `html_karaoke_prototype/templates/index.html`,
+`html_karaoke_prototype/static/css/styles.css`,
+`html_karaoke_prototype/static/js/app.js`,
+`documentation/FILE_DEPENDENCIES.md`, `documentation/ARCHITECTURE.md`,
+`documentation/FOLDER_ORGANIZATION_SUMMARY.txt`, `DEVELOPMENT.md`,
+`documentation/IMPLEMENTATION_LOG.md`
+
+**Validation:**
+- Flask prototype page returned HTTP 200.
+- Prototype CSS and JavaScript assets returned HTTP 200.
+
 # Change: Add Explicit Video Rotation to Video Studio (2026-12-13) - COMPLETE
 
 **Status:** Implemented

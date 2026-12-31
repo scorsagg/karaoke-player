@@ -4,6 +4,16 @@
 
 📂 karaoke-player/
 │
+├─ html_karaoke_prototype/
+│  ├─ app.py                     (Flask host; native local chooser, direct and yt-dlp URL media endpoints)
+│  ├─ README.md                  (prototype run instructions)
+│  ├─ requirements.txt
+│  ├─ templates/
+│  │  └─ index.html              (prototype pages and Media Loader controls)
+│  └─ static/
+│     ├─ css/styles.css          (prototype layout, compact Media Loader cards, responsive styles)
+│     └─ js/app.js               (prototype playback, seek, fullscreen, mute, URL, and live meter interactions)
+│
 ├─ source_code/
 │  ├─ __init__.py
 │  ├─ main.py                     (main application entry point)
