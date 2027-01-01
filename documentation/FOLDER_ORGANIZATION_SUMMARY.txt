@@ -12,11 +12,11 @@
 │  │  └─ index.html              (prototype pages and Media Loader controls)
 │  └─ static/
 │     ├─ css/styles.css          (prototype layout, compact Media Loader cards, responsive styles)
-│     └─ js/app.js               (prototype playback, seek, fullscreen, mute, URL, and live meter interactions)
+│     └─ js/app.js               (prototype playback, desktop API, seek, fullscreen, mute, URL, and live meter interactions)
 │
 ├─ source_code/
 │  ├─ __init__.py
-│  ├─ main.py                     (main application entry point)
+│  ├─ main.py                     (desktop application entry point; also hosts localhost UI/API)
 │  ├─ v2-VLC_version.py           (legacy archive; not the active app entry)
 │  │
 │  ├─ controllers/
@@ -41,7 +41,8 @@
 │  │  ├─ file_loading_service.py  (thread-safe load lifecycle)
 │  │  ├─ logging_service.py       (rotating debug/error logger)
 │  │  ├─ player_service.py        (VLC playback abstraction)
-│  │  └─ realtime_pitch_service.py (live pitch + tempo helpers via FFmpeg/sounddevice)
+│  │  ├─ realtime_pitch_service.py (live pitch + tempo helpers via FFmpeg/sounddevice)
+│  │  └─ web_api_service.py       (localhost HTML API, desktop playback bridge, launch-mode splash state)
 │  │
 │  ├─ ui/
 │  │  ├─ __init__.py
@@ -142,6 +143,7 @@
    ├─ test_settings_dialog.py
    ├─ test_ui_components.py
    ├─ test_ui_regression.py          (offscreen shell interaction + generated media)
+   ├─ test_web_api_service.py        (desktop web API status and playback contract)
    └─ test_video_frame.py
 
 ═══════════════════════════════════════════════════════════════════════════════

@@ -38,6 +38,7 @@ from source_code.services.download_service import DownloadService
 from source_code.services.audio_service import AudioService
 from source_code.services.file_loading_service import FileLoadingService
 from source_code.services.realtime_pitch_service import RealtimePitchService
+from source_code.services.web_api_service import WebApiService
 from source_code.ui.main_layout import create_main_layout
 from source_code.models.app_state import AppState
 from source_code.controllers.playback_controller import PlaybackController
@@ -72,6 +73,12 @@ def get_log_dir():
     return get_app_data_dir() / "logs"
 
 
+def is_web_ui_mode(argv=None):
+    """Return True only when web-only presentation mode is explicitly requested."""
+    args = sys.argv[1:] if argv is None else list(argv)
+    return any(flag in args for flag in ("--web-ui", "--web-only"))
+
+
 class KaraokeApp(QWidget):
     realtime_pitch_error = Signal(str)
 
@@ -103,6 +110,7 @@ class KaraokeApp(QWidget):
     def __init__(self):
         super().__init__()
         self.state = AppState()
+        self._web_ui_mode = is_web_ui_mode()
 
         self.init_settings_manager()
 
@@ -177,6 +185,9 @@ class KaraokeApp(QWidget):
         self.download_service.download_progress.connect(self._on_download_progress)
         self.download_service.download_finished.connect(self._on_download_finished)
         self.download_service.download_error.connect(self._on_download_error)
+
+        self.web_api_service = WebApiService(self)
+        self.web_api_service.start()
 
         # Auto-reduce tracking
         self.state.auto_reduce_active = False
@@ -3467,6 +3478,12 @@ class KaraokeApp(QWidget):
     def closeEvent(self, event):
         """Handle window close event - proper cleanup is now in PlayerService.stop()"""
         try:
+            if hasattr(self, "web_api_service") and self.web_api_service:
+                self.web_api_service.stop()
+        except Exception as e:
+            print(f"Error stopping web API service: {e}")
+
+        try:
             self.media_controller.stop_audio_activity_scan(self)
         except Exception as e:
             print(f"Error stopping audio activity scan on close: {e}")
@@ -3598,23 +3615,36 @@ def log_uncaught_exception(exc_type, exc_value, exc_traceback):
 if __name__ == "__main__":
     sys.excepthook = log_uncaught_exception
     app = QApplication(sys.argv)
+    web_ui_mode = is_web_ui_mode()
     splash_path = get_resource_path("splash.png")
-    if os.path.exists(splash_path):
-        pix = QPixmap(splash_path).scaled(700, 350, Qt.KeepAspectRatio, Qt.SmoothTransformation)
-    else:
-        pix = QPixmap(700, 350); pix.fill(QColor("#1e1e1e"))
-
-    splash = ModernSplashScreen(pix)
-    splash.show()
-    splash.set_progress(20, "Initializing UI Components...")
+    splash = None
+    if not web_ui_mode:
+        if os.path.exists(splash_path):
+            pix = QPixmap(splash_path).scaled(700, 350, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+        else:
+            pix = QPixmap(700, 350); pix.fill(QColor("#1e1e1e"))
+        splash = ModernSplashScreen(pix)
+        splash.show()
+        splash.set_progress(20, "Initializing UI Components...")
     time.sleep(0.2)
 
     try:
         window = KaraokeApp()
-        splash.set_progress(70, "Synchronizing Core Audio Engine Drivers...")
+        if splash is not None:
+            splash.set_progress(70, "Synchronizing Core Audio Engine Drivers...")
         time.sleep(0.2)
-        window.showMaximized()
-        splash.finish(window)
+        if web_ui_mode:
+            window.hide()
+            window.web_api_service.update_splash(
+                progress=100,
+                message="Ready",
+                visible=True,
+                cancellable=False,
+            )
+            QTimer.singleShot(1200, lambda: window.web_api_service.update_splash(visible=False))
+        else:
+            window.showMaximized()
+            splash.finish(window)
         sys.exit(app.exec())
     except Exception as e:
         print(f"Fatal Initialization Failure: {e}")

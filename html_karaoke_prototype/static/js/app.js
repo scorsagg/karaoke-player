@@ -35,6 +35,7 @@ const dropZone = document.getElementById('drop-zone');
 const mediaPlayer = document.getElementById('media-player');
 const playToggle = document.getElementById('play-toggle');
 const seek = document.getElementById('seek');
+seek.step = '0.001';
 const elapsed = document.getElementById('elapsed');
 const duration = document.getElementById('duration');
 const volume = document.getElementById('volume');
@@ -48,6 +49,103 @@ function formatTime(seconds) {
   const minutes = Math.floor(seconds / 60);
   const remainingSeconds = Math.floor(seconds % 60);
   return `${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
+}
+
+let desktopApiAvailable = window.location.port === '5001';
+let desktopMediaLoaded = false;
+let isSeekDragging = false;
+let seekLockUntil = 0;
+let seekElapsedLockUntil = 0;
+let desktopDurationSeconds = 0;
+const webSplash = document.getElementById('web-splash');
+const webSplashMessage = document.getElementById('web-splash-message');
+const webSplashProgress = document.getElementById('web-splash-progress-bar');
+const webSplashPercent = document.getElementById('web-splash-percent');
+const webSplashCancel = document.getElementById('web-splash-cancel');
+
+document.getElementById('web-splash-cancel').addEventListener('click', async () => {
+  try {
+    await desktopApi('/splash/cancel', { method: 'POST', body: '{}' });
+  } catch (error) {
+    showToast(error.message);
+  }
+});
+
+async function desktopApi(path, options = {}) {
+  const response = await fetch(`/api/desktop${path}`, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
+  });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}));
+    throw new Error(payload.error || `Desktop API request failed (${response.status})`);
+  }
+  return response.json();
+}
+
+async function refreshDesktopStatus() {
+  try {
+    const status = await desktopApi('/status');
+    desktopApiAvailable = true;
+    const splash = status.splash;
+    if (splash?.visible) {
+      webSplash.classList.add('visible');
+      webSplashMessage.textContent = splash.message || 'Working...';
+      webSplashProgress.style.width = `${splash.progress || 0}%`;
+      webSplashPercent.textContent = `${splash.progress || 0}%`;
+      webSplashCancel.hidden = !splash.cancellable;
+    } else {
+      webSplash.classList.remove('visible');
+    }
+    const seekLocked = isSeekDragging || Date.now() < seekLockUntil;
+    if (Date.now() >= seekElapsedLockUntil) {
+      elapsed.textContent = formatTime(status.time_ms / 1000);
+    }
+    duration.textContent = formatTime(status.length_ms / 1000);
+    desktopDurationSeconds = status.length_ms / 1000;
+    if (!seekLocked) seek.value = status.position;
+    seek.max = 1;
+    volume.value = status.volume;
+    volumeLevel.textContent = `${status.volume}%`;
+    muteToggle.textContent = status.muted ? '🔇' : '🔊';
+    muteToggle.setAttribute('aria-pressed', String(status.muted));
+    muteToggle.setAttribute('aria-label', status.muted ? 'Unmute' : 'Mute');
+    playToggle.textContent = status.playing ? 'Ⅱ Pause' : '▶ Play';
+    if (status.path) {
+      desktopMediaLoaded = true;
+      nowPlayingStatus.textContent = 'NOW PLAYING';
+      nowPlayingTrack.textContent = status.path;
+      if (status.url) {
+        if (mediaPlayer.src !== status.url) {
+          mediaPlayer.muted = true;
+          mediaPlayer.src = status.url;
+          mediaPlayer.load();
+        }
+        if (!isSeekDragging && Number.isFinite(mediaPlayer.duration)) {
+          const desiredTime = status.time_ms / 1000;
+          if (Math.abs(mediaPlayer.currentTime - desiredTime) > 1.5) {
+            mediaPlayer.currentTime = desiredTime;
+          }
+        }
+        if (status.playing && mediaPlayer.paused) {
+          mediaPlayer.play().catch(() => {});
+        } else if (!status.playing && !mediaPlayer.paused) {
+          mediaPlayer.pause();
+        }
+      }
+    } else {
+      desktopMediaLoaded = false;
+      nowPlayingStatus.textContent = 'NO MEDIA LOADED';
+      nowPlayingTrack.textContent = '';
+    }
+    if (Number.isFinite(status.db_level)) {
+      const level = Math.max(0, Math.min(100, ((status.db_level + 80) / 80) * 100));
+      audioMeterBar.style.width = `${level}%`;
+      audioMeterReading.textContent = `${status.db_level.toFixed(1)} dBFS`;
+    }
+  } catch (error) {
+    desktopApiAvailable = false;
+  }
 }
 
 async function resolveAbsoluteFilePath(file) {
@@ -111,30 +209,26 @@ async function loadLocalFile(file) {
 
 async function chooseNativeLocalMedia() {
   try {
-    const response = await fetch('/api/choose-local-media', { method: 'POST' });
-    if (!response.ok) throw new Error('The desktop file chooser is unavailable');
-    const result = await response.json();
+    const result = await desktopApi('/media/choose', { method: 'POST', body: '{}' });
     if (result.cancelled) return;
-    if (!result.path || !result.url) throw new Error('The selected file could not be opened');
-
-    if (currentObjectUrl) {
-      URL.revokeObjectURL(currentObjectUrl);
-      currentObjectUrl = null;
-    }
-    const videoExtension = /\.(mp4|mkv|webm|avi|mov)$/i.test(result.path);
-    mediaPlayer.classList.toggle('has-video', videoExtension);
-    mediaPlayer.src = result.url;
-    mediaPlayer.load();
+    if (!result.path) throw new Error('The selected file could not be opened');
+    desktopApiAvailable = true;
+    desktopMediaLoaded = true;
     nowPlayingStatus.textContent = 'NOW PLAYING';
     nowPlayingTrack.textContent = result.path;
-    seek.value = 0;
-    elapsed.textContent = '00:00';
-    duration.textContent = '00:00';
+    if (result.url) {
+      mediaPlayer.muted = true;
+      mediaPlayer.src = result.url.startsWith('http') ? result.url : `http://127.0.0.1:5001${result.url}`;
+      mediaPlayer.load();
+    }
     showPage('media');
     showToast(`${result.path} loaded`);
+    return;
   } catch (error) {
-    showToast(error.message || 'Using the browser file chooser');
-    fileInput.click();
+    showToast(error.message || 'The desktop file chooser could not open');
+    if (!window.location.port || window.location.port === '5000') {
+      fileInput.click();
+    }
   }
 }
 
@@ -179,6 +273,21 @@ async function loadMediaUrl(url) {
   loadButton.disabled = true;
 
   try {
+    try {
+      await desktopApi('/media/url', {
+        method: 'POST',
+        body: JSON.stringify({ url })
+      });
+      desktopApiAvailable = true;
+      desktopMediaLoaded = true;
+      nowPlayingStatus.textContent = 'NOW PLAYING';
+      nowPlayingTrack.textContent = url;
+      showToast('Desktop download started');
+      return;
+    } catch (error) {
+      desktopApiAvailable = false;
+    }
+
     let playableUrl = url;
     if (youtubeHosts.includes(parsedUrl.hostname)) {
       loadButton.textContent = 'Downloading...';
@@ -221,7 +330,23 @@ document.getElementById('load-url').addEventListener('click', () => {
 });
 
 playToggle.addEventListener('click', async () => {
-  if (!mediaPlayer.src) {
+  try {
+    const status = await desktopApi(
+      playToggle.textContent.includes('Pause') ? '/playback/pause' : '/playback/play',
+      { method: 'POST', body: '{}' }
+    );
+    desktopApiAvailable = true;
+    desktopMediaLoaded = Boolean(status.path);
+    playToggle.textContent = status.playing ? 'Ⅱ Pause' : '▶ Play';
+    if (status.path) {
+      nowPlayingStatus.textContent = 'NOW PLAYING';
+      nowPlayingTrack.textContent = status.path;
+    }
+    return;
+  } catch (error) {
+    desktopApiAvailable = false;
+  }
+  if (!desktopMediaLoaded && !mediaPlayer.src) {
     showToast('Load a media file first');
     return;
   }
@@ -282,9 +407,10 @@ mediaPlayer.addEventListener('play', () => {
 
 mediaPlayer.addEventListener('loadedmetadata', () => {
   duration.textContent = formatTime(mediaPlayer.duration);
-  seek.max = mediaPlayer.duration;
+  if (!desktopApiAvailable) seek.max = mediaPlayer.duration;
 });
 mediaPlayer.addEventListener('timeupdate', () => {
+  if (desktopApiAvailable) return;
   elapsed.textContent = formatTime(mediaPlayer.currentTime);
   seek.value = mediaPlayer.currentTime;
 });
@@ -313,7 +439,17 @@ mediaPlayer.addEventListener('error', () => {
 });
 
 const volumeLevel = document.getElementById('volume-level');
-volume.addEventListener('input', () => {
+volume.addEventListener('input', async () => {
+  if (desktopApiAvailable) {
+    try {
+      await desktopApi('/playback/volume', {
+        method: 'POST',
+        body: JSON.stringify({ volume: Number(volume.value) })
+      });
+    } catch (error) {
+      showToast(error.message);
+    }
+  }
   mediaPlayer.volume = Number(volume.value) / 100;
   mediaPlayer.muted = false;
   volumeLevel.textContent = `${volume.value}%`;
@@ -332,15 +468,28 @@ function updateMuteButton() {
   muteToggle.title = muted ? 'Unmute' : 'Mute';
 }
 
-muteToggle.addEventListener('click', () => {
+muteToggle.addEventListener('click', async () => {
+  let muted;
   if (mediaPlayer.muted || Number(volume.value) === 0) {
     const restoreVolume = volumeBeforeMute > 0 ? volumeBeforeMute : 80;
     volume.value = restoreVolume;
     mediaPlayer.volume = restoreVolume / 100;
     mediaPlayer.muted = false;
+    muted = false;
   } else {
     volumeBeforeMute = Number(volume.value);
     mediaPlayer.muted = true;
+    muted = true;
+  }
+  if (desktopApiAvailable) {
+    try {
+      await desktopApi('/playback/mute', {
+        method: 'POST',
+        body: JSON.stringify({ muted })
+      });
+    } catch (error) {
+      showToast(error.message);
+    }
   }
   volumeLevel.textContent = `${mediaPlayer.muted ? 0 : volume.value}%`;
   updateMuteButton();
@@ -348,6 +497,21 @@ muteToggle.addEventListener('click', () => {
 
 const stopTrack = document.getElementById('stop-track');
 stopTrack.addEventListener('click', () => {
+  if (desktopApiAvailable) {
+    desktopApi('/playback/stop', { method: 'POST', body: '{}' })
+      .then(status => {
+        seekLockUntil = Date.now() + 2500;
+        seek.value = 0;
+        elapsed.textContent = '00:00';
+        seekElapsedLockUntil = Date.now() + 2500;
+        duration.textContent = formatTime(status.length_ms / 1000);
+        desktopDurationSeconds = status.length_ms / 1000;
+        mediaPlayer.pause();
+        mediaPlayer.currentTime = 0;
+      })
+      .catch(error => showToast(error.message));
+    return;
+  }
   mediaPlayer.pause();
   mediaPlayer.currentTime = 0;
   seek.value = 0;
@@ -362,23 +526,46 @@ restoreVideo.addEventListener('click', async () => {
 });
 
 document.getElementById('rewind-track').addEventListener('click', () => {
+  if (desktopApiAvailable) {
+    desktopApi('/playback/jump', { method: 'POST', body: JSON.stringify({ ms: -10000 }) })
+      .then(status => {
+        seekLockUntil = Date.now() + 500;
+        seek.value = status.position;
+        elapsed.textContent = formatTime(status.time_ms / 1000);
+      })
+      .catch(error => showToast(error.message));
+    return;
+  }
   if (!mediaPlayer.src) return;
   mediaPlayer.currentTime = Math.max(0, mediaPlayer.currentTime - 10);
 });
 
 document.getElementById('forward-track').addEventListener('click', () => {
+  if (desktopApiAvailable) {
+    desktopApi('/playback/jump', { method: 'POST', body: JSON.stringify({ ms: 10000 }) })
+      .then(status => {
+        seekLockUntil = Date.now() + 500;
+        seek.value = status.position;
+        elapsed.textContent = formatTime(status.time_ms / 1000);
+      })
+      .catch(error => showToast(error.message));
+    return;
+  }
   if (!mediaPlayer.src || !Number.isFinite(mediaPlayer.duration)) return;
   mediaPlayer.currentTime = Math.min(mediaPlayer.duration, mediaPlayer.currentTime + 10);
 });
 
 document.getElementById('full-video').addEventListener('click', async () => {
-  if (!mediaPlayer.src) {
+  if (!desktopApiAvailable && !mediaPlayer.src) {
     showToast('Load a media file first');
     return;
   }
   mediaSession.classList.add('video-expanded');
+  showExpandedControls();
   try {
     if (!document.fullscreenElement) await mediaSession.requestFullscreen();
+    setTimeout(showExpandedControls, 100);
+    setTimeout(showExpandedControls, 300);
   } catch (error) {
     showToast('Browser fullscreen is not available');
   }
@@ -392,24 +579,42 @@ function showExpandedControls() {
   mediaSession.classList.add('controls-hovered');
 }
 
-function hideExpandedControlsAfterDelay() {
+function hideExpandedControlsAfterDelay(delay = 1000) {
   clearTimeout(controlsHideTimer);
-  controlsHideTimer = setTimeout(() => mediaSession.classList.remove('controls-hovered'), 1000);
+  if (!mediaSession.classList.contains('video-expanded')) return;
+  controlsHideTimer = setTimeout(() => {
+    mediaSession.classList.remove('controls-hovered');
+  }, delay);
 }
 
 mediaSession.addEventListener('pointermove', event => {
   if (!mediaSession.classList.contains('video-expanded')) return;
-  showExpandedControls();
-  hideExpandedControlsAfterDelay();
+  const rect = mediaSession.getBoundingClientRect();
+  if (event.clientY >= rect.bottom - 140) showExpandedControls();
 });
-mediaSession.addEventListener('pointerleave', hideExpandedControlsAfterDelay);
 
 const playerPanel = mediaSession.querySelector('.player-panel');
-playerPanel.addEventListener('pointerenter', showExpandedControls);
-playerPanel.addEventListener('pointerleave', hideExpandedControlsAfterDelay);
+playerPanel.addEventListener('pointerenter', () => {
+  clearTimeout(controlsHideTimer);
+  showExpandedControls();
+});
+playerPanel.addEventListener('pointermove', () => {
+  clearTimeout(controlsHideTimer);
+  showExpandedControls();
+});
+playerPanel.addEventListener('pointerleave', () => {
+  clearTimeout(controlsHideTimer);
+  mediaSession.classList.remove('controls-hovered');
+});
+
+mediaSession.addEventListener('pointerleave', () => hideExpandedControlsAfterDelay(800));
 
 document.addEventListener('fullscreenchange', () => {
-  if (!document.fullscreenElement) mediaSession.classList.remove('video-expanded');
+  if (!document.fullscreenElement) {
+    mediaSession.classList.remove('video-expanded');
+  } else {
+    setTimeout(showExpandedControls, 50);
+  }
 });
 
 document.addEventListener('keydown', event => {
@@ -433,10 +638,63 @@ document.getElementById('reset-playback').addEventListener('click', () => {
   document.getElementById('pitch-value').textContent = '0 semitones';
 });
 
-seek.addEventListener('input', event => {
+seek.addEventListener('pointerdown', event => {
+  isSeekDragging = true;
+  seekLockUntil = Date.now() + 2500;
+  try {
+    seek.setPointerCapture(event.pointerId);
+  } catch (error) {
+    // Pointer capture may be unavailable for synthetic or older browser events.
+  }
+});
+
+seek.addEventListener('pointercancel', () => {
+  isSeekDragging = false;
+  seekLockUntil = Date.now() + 2500;
+});
+
+seek.addEventListener('input', () => {
+  isSeekDragging = true;
+  seekLockUntil = Date.now() + 2500;
+});
+
+function applyDesktopSeek(event) {
+  isSeekDragging = false;
+  const selectedRatio = Number(event.target.value);
+  const selectedSeconds = Math.round(desktopDurationSeconds * selectedRatio);
+  seek.value = selectedRatio;
+  elapsed.textContent = formatTime(selectedSeconds);
+  seekLockUntil = Date.now() + 2500;
+  seekElapsedLockUntil = Date.now() + 2500;
+  if (desktopApiAvailable) {
+    desktopApi('/playback/seek', {
+      method: 'POST',
+      body: JSON.stringify({ ratio: selectedRatio })
+    }).then(status => {
+      seek.value = status.position;
+      if (status.playing) {
+        elapsed.textContent = formatTime(status.time_ms / 1000);
+      } else {
+        elapsed.textContent = formatTime(selectedSeconds);
+      }
+      seekLockUntil = Date.now() + 1000;
+    }).catch(error => showToast(error.message));
+    return;
+  }
   if (!Number.isFinite(mediaPlayer.duration)) return;
   mediaPlayer.currentTime = Number(event.target.value);
   elapsed.textContent = formatTime(mediaPlayer.currentTime);
+}
+
+seek.addEventListener('change', applyDesktopSeek);
+seek.addEventListener('pointerup', event => {
+  isSeekDragging = false;
+  seekLockUntil = Date.now() + 2500;
+  try {
+    seek.releasePointerCapture(event.pointerId);
+  } catch (error) {
+    // Pointer capture may already be released after a browser-level drag end.
+  }
 });
 
 document.querySelectorAll('.control-stack input[type="range"]').forEach(input => {
@@ -444,6 +702,9 @@ document.querySelectorAll('.control-stack input[type="range"]').forEach(input =>
     if (input.closest('.metric-card')) return;
   });
 });
+
+refreshDesktopStatus();
+setInterval(refreshDesktopStatus, 250);
 
 const waveform = document.getElementById('waveform');
 for (let index = 0; index < 86; index += 1) {

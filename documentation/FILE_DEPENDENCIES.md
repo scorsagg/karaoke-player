@@ -5,12 +5,19 @@
 - `html_karaoke_prototype/templates/index.html` - Media Loader structure and transport controls
 - `html_karaoke_prototype/static/css/styles.css` - Desktop-reference layout and responsive behavior
 - `html_karaoke_prototype/static/js/app.js` - 10-second seek, play/pause, stop, and transport interactions
+- `source_code/services/web_api_service.py` - Desktop localhost API and UI host
+- `source_code/main.py` - Starts and stops the desktop web API service
+- `build_system/KaraokeStudioPro.spec` - Bundles Flask and HTML UI assets
+- `documentation/requirements.txt` - Includes Flask
 - `documentation/ARCHITECTURE.md` - Prototype role and Media Loader layout guidance
 - `documentation/FOLDER_ORGANIZATION_SUMMARY.txt` - Prototype file inventory
 - `DEVELOPMENT.md` - Prototype run instructions
 - `documentation/IMPLEMENTATION_LOG.md` - Change summary and validation
 
 **Validation:**
+- Run `python source_code\main.py` and verify the PySide6 desktop window opens and `http://127.0.0.1:5001/` remains available
+- Verify `--web-ui` is the only opt-in launch mode that hides the desktop window
+- Verify normal desktop launch has no visible web startup splash; web-only launch exposes it until initialization completes
 - Start `python html_karaoke_prototype/app.py`
 - Verify `http://127.0.0.1:5000/`, stylesheet, and JavaScript return HTTP 200
 - Check desktop, tablet, and narrow layouts for compact two-card Media Loader wrapping
@@ -20,6 +27,8 @@
 - Verify direct media URLs play, YouTube URLs are resolved through yt-dlp, and the live meter responds
 - Verify desktop bridge absolute-path resolution and standard-browser filename fallback
 - Verify the native desktop chooser returns and displays an absolute Windows path
+- Verify desktop Play works after native or URL media loading and does not fall back to browser
+  "Load media first" handling
 
 **IMPORTANT:** Before making ANY changes to the codebase, consult this file to identify all related files that need updating together.
 

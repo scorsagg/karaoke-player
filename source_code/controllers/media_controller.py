@@ -172,7 +172,7 @@ class MediaController:
             is_audio_only = True
 
         if splash_screen is None:
-            loader = create_loading_splash()
+            loader = create_loading_splash(app=app)
             loader.show()
         else:
             loader = splash_screen
