@@ -15,12 +15,22 @@ transport, and audio/volume controls while presenting local-file and URL loading
 The web prototype speaker control supports mute/unmute. Live playback RMS/dBFS metering uses the
 Web Audio analyser. Direct media URLs load in the browser; YouTube URLs are resolved through the
 bundled yt-dlp executable by the prototype Flask host.
+Desktop launch uses the traditional PySide6 window by default:
+`python source_code\main.py` starts the desktop app and also exposes the localhost UI/API at
+`http://127.0.0.1:5001/`. Use `python source_code\main.py --web-ui` only for explicit web-only
+presentation mode. `--desktop-ui` remains accepted and forces desktop window mode.
 For a desktop host, expose `window.KaraokeDesktop.resolveMediaPath(fileMetadata)` or
 `window.pywebview.api.resolve_media_path(name, size, lastModified)` to return the real absolute path.
 Standard browsers may only reveal the filename.
 When the HTML prototype runs as the desktop-hosted Flask UI, clicking Choose or the drop zone opens
 a native Windows file dialog. The prototype resolves and displays the selected absolute path and
 streams the file back from a localhost endpoint.
+
+When running from the desktop app, `source_code/services/web_api_service.py` serves the same HTML
+frontend and API at `http://127.0.0.1:5001/`. The UI calls `/api/desktop/*`; it does not directly
+create VLC playback or yt-dlp download implementations.
+The browser startup overlay is enabled only for explicit `--web-ui` or `--web-only` launches;
+normal desktop launches keep it hidden.
 
 Complete development and contribution guide for Karaoke Studio Pro.
 

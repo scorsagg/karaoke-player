@@ -1,4 +1,60 @@
 # Implementation Log - Karaoke Studio Pro v3
+# Change: Desktop Web API and UI/Backend Boundary (2026-12-31) - COMPLETE
+
+**Status:** Implemented
+
+**What Changed:**
+- Added `source_code/services/web_api_service.py` as the localhost HTTP bridge.
+- Integrated the API service into `KaraokeApp`; desktop playback and media operations now delegate
+  to the existing PlayerService, PlaybackController, MediaController, DownloadService, and audio meter.
+- Added desktop endpoints for status, native file selection, media loading, URL download, play,
+  pause, stop, seek, jump, volume, and mute.
+- Updated the HTML JavaScript to prefer desktop API operations and retain browser fallback behavior.
+- Bundled Flask, HTML templates, and static assets in the desktop build.
+
+**Validation:**
+- `python -m pytest tests/test_web_api_service.py -q` passes.
+- Python syntax checks pass for the web API service and desktop entry point.
+- JavaScript syntax check passes.
+- Desktop API and UI are limited to `127.0.0.1`.
+- Fixed Play so desktop mode always calls the desktop API first and no longer depends on a browser
+  `<video>.src`. Desktop media status now tracks a loaded path independently of polling availability.
+- Fixed playback isolation by serving an authorized muted browser preview from the desktop API.
+  VLC remains the desktop audio/playback engine; the browser `<video>` element synchronizes position
+  and play/pause state visually only. Verified Play, Pause, and MP4 preview in the browser UI.
+- Resolved stale duplicate desktop app processes that conflicted on API port 5001; the clean running
+  instance now owns the desktop API listener.
+- Restored desktop-first launch behavior: normal launches show the traditional PySide6 window and
+  also serve the HTML UI/API on `http://127.0.0.1:5001/`. `--web-ui` and `--web-only` are explicit
+  opt-in web-only modes; `--desktop-ui` remains accepted as desktop-window mode.
+- Fixed the startup splash state for browser use: desktop-mode launches no longer show the web
+  “Starting Karaoke Studio…” overlay at 10%; explicit web-only launches retain that startup overlay
+  until initialization completes.
+- Fixed the seek range so it uses a normalized 0-to-1 range with `0.001` steps. Status polling
+  pauses slider synchronization while the user drags, preventing handle blinking. Verified midpoint
+  dragging moves desktop VLC to 50% and reports 131328 ms.
+- Added mouse, touch, pointer, input, change, and 2.5-second post-release seek locking to prevent
+  status polling from pulling the web seek handle during drag. Real media loading now succeeds with
+  exactly one clean desktop API listener.
+- Removed automatic desktop seek-handle position updates during playback. Status polling now updates
+  elapsed time and duration only; the seek handle moves only for user seek actions or explicit load/stop resets.
+- Removed the remaining muted-preview `timeupdate` and desktop-status seek-handle writes. The browser
+  now leaves the seek handle stationary during normal playback and changes it only on direct user seek.
+- Restored desktop playback progress on the seek handle. The status poll advances it normally while
+  playback is active, and the 10-second controls update elapsed time and handle position immediately.
+- Fixed direct seek feedback: the web timer and handle update immediately from the selected ratio,
+  while the desktop seek API also returns an exact target position/time for confirmation.
+- Fixed Stop to retain the loaded end duration while resetting elapsed and position to zero.
+- Routed web seek through the desktop `on_slider_released()` behavior so stopped playback stores
+  the pending target and starts from that point when Play is clicked. Verified direct 25% click
+  shows `01:03 / 04:22`, then Play starts at that position.
+- Fixed fullscreen playback controls: controls show immediately after entering fullscreen,
+  remain visible while the pointer is over the control panel, and hide when the pointer leaves
+  the control panel or fullscreen media/session boundary. The bottom hover zone reopens controls.
+- Fixed native media selection: Windows uses the separate `tkinter` file dialog for media selection,
+  then dispatches selected-path loading through the Qt UI bridge. This prevents the chooser from
+  hanging behind the hidden PySide6 window.
+
 # Change: HTML Prototype Media Loader Desktop Layout (2026-12-31) - COMPLETE
 
 **Status:** Implemented

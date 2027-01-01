@@ -6,6 +6,8 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog
 from urllib.parse import quote
+from urllib.request import Request, urlopen
+from urllib.error import URLError
 
 from flask import Flask, jsonify, request, send_file, send_from_directory, render_template
 
@@ -24,6 +26,26 @@ def index():
 @app.get("/api/health")
 def health():
     return jsonify({"status": "ok", "app": "Karaoke Studio HTML Prototype"})
+
+
+@app.route("/api/desktop/<path:api_path>", methods=["GET", "POST", "OPTIONS"])
+def proxy_desktop_api(api_path):
+    target = f"http://127.0.0.1:5001/api/desktop/{api_path}"
+    method = request.method
+    body = None
+    headers = {}
+    if method == "POST":
+        body = request.get_data()
+        content_type = request.headers.get("Content-Type")
+        if content_type:
+            headers["Content-Type"] = content_type
+    try:
+        upstream = Request(target, data=body, headers=headers, method=method)
+        with urlopen(upstream, timeout=60) as response:
+            payload = response.read()
+            return payload, response.status, {"Content-Type": response.headers.get("Content-Type", "application/json")}
+    except URLError as error:
+        return jsonify({"error": "Desktop API is unavailable"}), 503
 
 
 @app.post("/api/choose-local-media")

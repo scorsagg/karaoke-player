@@ -7,6 +7,13 @@ PySide6 desktop application. It mirrors the five-page navigation and Media Loade
 for web layout exploration. The Media Loader reference layout uses a wide media stage,
 progress rail, left transport controls, centered audio meter, right volume/full-video controls,
 and two concise cards for local-file and URL loading.
+The desktop app starts `source_code/services/web_api_service.py` on localhost port 5001.
+This service is the HTTP boundary to existing desktop services and controllers; the HTML frontend
+does not create a second VLC or download implementation.
+Normal desktop launches show the PySide6 window and run the API simultaneously. `--web-ui` and
+`--web-only` are opt-in flags that hide the desktop window for presentation mode.
+The WebApiService derives the startup-overlay state from that launch mode, preventing the HTML UI
+from showing a stuck startup splash during normal desktop launches.
 The prototype transport exposes play, stop, 10-second seek, fullscreen, and mute controls;
 the audio meter is omitted until live playback metering is implemented.
 Playing media details are shown in a dedicated strip below the media stage.
